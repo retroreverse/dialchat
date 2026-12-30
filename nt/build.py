@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'tools'))
 import installz
 
 HERE = Path(__file__).resolve().parent
-SRC, OBJ, OUT, REF, PREFIX = (HERE / n for n in ('src', 'obj', 'out', 'ref', '.wine'))
+SRC = HERE.parent / 'src'
+OBJ, OUT, REF, PREFIX = (HERE / n for n in ('obj', 'out', 'ref', '.wine'))
 INC, LIB = HERE / 'vendor/inc', HERE / 'vendor/lib'     # Worldgroup 3 NT headers (1997); import libraries made by IMPLIB
 DEDOS = Path.home().joinpath('agent/dedos')
 BC = DEDOS / 'research/nt-gsbl/toolchain/BC50'
@@ -43,7 +44,7 @@ TOOLS = {                                               # Borland C++ 5.0
 }
 
 
-DRIVES = {'w': HERE, 'i': BCINC, 'b': BC}               # drive letters of the private Wine prefix
+DRIVES = {'w': HERE.parent, 'i': BCINC, 'b': BC}               # drive letters of the private Wine prefix
 
 
 def digest(path): return sha256(path.read_bytes()).hexdigest()

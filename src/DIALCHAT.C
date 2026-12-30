@@ -3,11 +3,25 @@
 /*  Purpose: DialChat - multi-channel teleconference with bulletin boards   */
 /****************************************************************************/
 
+#ifdef GCWINNT
+#include <direct.h>
+#include "gcomm.h"
+#include "gme.h"
+#include "majorbbs.h"
+#include "fsdbbs.h"
+#include "dialmsg.h"
+#else
 #include <dir.h>
+#endif
 #include "dialchat.h"
 
+#ifdef GCWINNT
+static GBOOL logon(void);
+static GBOOL input_line(void);
+#else
 static int logon(void);
 static int input_line(void);
+#endif
 static void status_input(void);
 static void hangup(void);
 static void delete_account(char *userid);
@@ -38,43 +52,93 @@ static char *find_user(char *text, int *unum, int *found);
 static int is_member(void);
 static void set_handle(int unum, char *handle);
 static char *handle_for(int unum, int other);
+#ifdef GCWINNT
+static int has_control(UCHAR *text);
+static int has_special(UCHAR *text);
+#else
 static int has_control(unsigned char *text);
 static int has_special(unsigned char *text);
+#endif
 static int color_length(char *text);
+#ifdef GCWINNT
+static void plain_text(UCHAR *from, char *to);
+#else
 static void plain_text(unsigned char *from, char *to);
+#endif
 static void strip_colors(char *from, char *to);
+#ifdef GCWINNT
+static char *with_commas(ULONG number);
+#else
 static char *with_commas(unsigned long number);
+#endif
 static void carets(char *text);
 static void set_command(void);
+#ifdef GCWINNT
+static void set_flag(USHORT flag, int onmsg, int offmsg);
+#else
 static void set_flag(unsigned flag, int onmsg, int offmsg);
+#endif
 static void leave(void);
 static int count_channel(int chan);
 static int count_users(void);
 static int not_moderator(void);
 static int not_allowed(void);
 static void move_user(int unum, int chan);
+#ifdef GCWINNT
+static void join_channel(SHORT chan);
+static int find_channel(SHORT *chan, int tell);
+#else
 static void join_channel(int chan);
 static int find_channel(int *chan, int tell);
+#endif
 static void save_user(void);
 static void come_back(void);
+#ifdef GCWINNT
+static SHORT slot_done(SHORT save);
+static SHORT text_done(SHORT save);
+static void select_board(SHORT board);
+static int find_board(SHORT *board, int tell);
+#else
 static int slot_done(int save);
 static void select_board(int board);
 static int find_board(int *board, int tell);
+#endif
 static int read_message(int number);
 static void read_new(void);
+#ifdef GCWINNT
+static SHORT count_new(void);
+#else
 static int count_new(void);
+#endif
 static void delete_message(int number);
 static void clean_board(void);
 static int check_set(int field, char *answer);
+#ifdef GCWINNT
+static void set_done(SHORT save);
+static void color_done(SHORT save);
+#else
 static void set_done(int save);
 static void color_done(int save);
+#endif
 static int check_board(int field, char *answer);
+#ifdef GCWINNT
+static void board_done(SHORT save);
+#else
 static void board_done(int save);
+#endif
 static int check_channel(int field, char *answer);
+#ifdef GCWINNT
+static void channel_done(SHORT save);
+#else
 static void channel_done(int save);
+#endif
 static void send_private(int unum, char *text);
 static void tell_user(int msgnum, int unum, char *text1, char *text2, char *text3);
+#ifdef GCWINNT
+static void tell_all(UCHAR who, UCHAR from, int msgnum, char full, int unum, char *text1, char *text2);
+#else
 static void tell_all(unsigned char who, unsigned char from, int msgnum, char full, int unum, char *text1, char *text2);
+#endif
 static void tell_channel(int chan, int msgnum, int except, char *text1, char *text2, char *text3);
 static void action_menu(void);
 static void action_prompt(void);
@@ -82,21 +146,35 @@ static void action_command(void);
 static void action_edit(void);
 static void action_delete(void);
 static void action_sure(void);
+#ifdef GCWINNT
+static void action_done(SHORT save);
+#else
 static void action_done(int save);
+#endif
 static int check_action(int field, char *answer);
 static void action_text(char *to, char *from, int you);
 static void list_actions(void);
 static void sort_actions(void);
 static void edit_config(void);
 static int check_config(int field, char *answer);
+#ifdef GCWINNT
+static void config_done(SHORT save);
+static void words_done(SHORT save);
+#else
 static void config_done(int save);
 static void words_done(int save);
+#endif
 static void start_chat(int unum);
 static void end_chat(int unum);
 static void load_phrases(void);
 
+#ifdef GCWINNT
+char version[] = "DialChat! 2.6a";
+static UCHAR ticks = 0;
+#else
 char version[] = "DialChat! 2.6";
 static unsigned char ticks = 0;
+#endif
 static char line_command[] = "/line";
 static int textusn = 0;
 static char *ansi[] = {
@@ -204,62 +282,114 @@ struct config_rec config;
 struct channel_rec *channels;
 static struct channel_rec *channel_ptr;
 static char *actions;
+#ifdef GCWINNT
+static UCHAR bad_codes;
+static UCHAR chat_status;
+static UCHAR nactions;
+#else
 static unsigned char bad_codes;
 static unsigned char chat_status;
 static unsigned char nactions;
+#endif
 static char scratch[256];
 static char *aborted;
+#ifdef GCWINNT
+static ULONG *usrflg;
+#else
 static unsigned *usrflg;
+#endif
 static int dialstt;
 static struct stats totals;
 static struct board_rec *boards;
 static struct board_rec *board_ptr;
 static struct prev_rec *previous;
+#ifdef GCWINNT
+static HMCVFILE dialmb;
+static DFAFILE *dfaSpare;                       /* never used */
+static DFAFILE *dfaChat;
+static DFAFILE *dfaBB;
+static DFAFILE *dfaAct;
+#else
 static FILE *dialmb;
 static BTVFILE *dfaSpare;                       /* never used */
 static BTVFILE *dfaChat;
 static BTVFILE *dfaBB;
 static BTVFILE *dfaAct;
+#endif
 
 static int is_talking(int unum)
 {
+#ifdef GCWINNT
+  return usroff(unum)->state == dialstt && usroff(unum)->substt > SUBCHAT ? 1 : 0;
+#else
   return user[unum].state == dialstt && user[unum].substt > SUBCHAT ? 1 : 0;
+#endif
 }
 
 static int is_here(int unum)
 {
+#ifdef GCWINNT
+  return usroff(unum)->state == dialstt && usroff(unum)->substt >= SUBCHAT ? 1 : 0;
+#else
   return user[unum].state == dialstt && user[unum].substt >= SUBCHAT ? 1 : 0;
+#endif
 }
 
 #include "ACTIVATE.C"
 
 void EXPORT init__dialchat(void)
 {
+#ifdef GCWINNT
+  UCHAR colors[20] = {CYAN, LTGREEN, LTCYAN, YELLOW, YELLOW, RED, WHITE, RED, WHITE, MDGRAY,
+                      GRAY, RED, YELLOW, LTCYAN, LTGREEN, WHITE, WHITE, WHITE, WHITE, WHITE};
+  char key[10];
+#endif
   int i;
+#ifndef GCWINNT
   char key[10];
   unsigned char colors[20] = {CYAN, LTGREEN, LTCYAN, YELLOW, YELLOW, RED, WHITE, RED, WHITE, MDGRAY,
                               GRAY, RED, YELLOW, LTCYAN, LTGREEN, WHITE, WHITE, WHITE, WHITE, WHITE};
+#endif
 
   stzcpy(dialchat.descrp, gmdnam("DIALCHAT.MDF"), MNMSIZ);
   dialstt = register_module(&dialchat);
   dialmb = opnmsg("DIALCHAT.MCV");
+#ifdef GCWINNT
+  dfaChat = dfaOpen("DIALCHAT.DAT", 5005, NULL);
+  dfaBB = dfaOpen("DIALBB.DAT", sizeof(struct msg_rec), NULL);
+  dfaAct = dfaOpen("DIALACT.DAT", sizeof(struct action_rec), NULL);
+#else
   dfaChat = opnbtv("DIALCHAT.DAT", 5002);
   dfaBB = opnbtv("DIALBB.DAT", sizeof(struct msg_rec));
   dfaAct = opnbtv("DIALACT.DAT", sizeof(struct action_rec));
+#endif
   chat_status = STOPEN;
   usrnum = -1;
+#ifdef GCWINNT
+  dfaSetBlk(genbb);
+  memset(&config, 0, sizeof(config));
+#else
   setbtv(genbb);
   setmem(&config, sizeof(config), 0);
+#endif
   stzcpy(config.userid, "Sysop", UIDSIZ);
   stzcpy(config.module_name, "DIALCHAT", 25);
+#ifdef GCWINNT
+  if (dfaAcqEQ(&config, &config, 0)) {
+#else
   if (acqbtv(&config, &config, 0)) {
+#endif
     if (check_code(config.actcod)) shocst("DialChat: Registered!", version);
     else {
       chat_status |= STDEMO;
       if (today() > config.demo_last) {
         config.demo_last = today();
         config.demo_days++;
+#ifdef GCWINNT
+        dfaUpdateV(&config, sizeof(config));
+#else
         upvbtv(&config, sizeof(config));
+#endif
       }
       if (cofdat(today()) - cofdat(config.demo_start) > 14 || config.demo_days > 14
           || today() < config.demo_start || today() < config.demo_last) {
@@ -300,11 +430,23 @@ void EXPORT init__dialchat(void)
     stzcpy(config.byebye, "Seeya some other time!", 60);
     config.flags = SETDBL | SETCHAT | SETECHO | SETBEEP | SETACT | SETCLR | SETLON;
     for (i = 0; i < 20; i++) config.colors[i] = colors[i];
+#ifdef GCWINNT
+    dfaInsertV(&config, sizeof(config));
+#else
     invbtv(&config, sizeof(config));
+#endif
   }
+#ifdef GCWINNT
+  dfaRstBlk();
+#else
   rstbtv();
+#endif
   aborted = stgopt(INABTD);
+#ifdef GCWINNT
+  usrflg = (ULONG *)alczer(nterms * sizeof(ULONG));
+#else
   usrflg = (unsigned *)alczer(nterms * sizeof(unsigned));
+#endif
   channels = (struct channel_rec *)alczer(NCHANS * sizeof(struct channel_rec));
   boards = (struct board_rec *)alczer(NBOARDS * sizeof(struct board_rec));
   previous = (struct prev_rec *)alczer(NPREVS * sizeof(struct prev_rec));
@@ -335,12 +477,20 @@ void EXPORT init__dialchat(void)
   register_textvar("ACTMSG", action_msg);
   globalcmd(global_command);
   shocst("DialChat: Installing Channels", version);
+#ifdef GCWINNT
+  dfaSetBlk(dfaBB);
+#else
   setbtv(dfaBB);
+#endif
   key[1] = '\0';
   for (i = 0; i <= JAILCHN; i++) {
     channel_ptr = &channels[i];
     key[0] = 'a' + i;
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, key, 0)) memmove(channel_ptr, dfaBB->data + 5, sizeof(struct channel_rec));
+#else
     if (acqbtv(NULL, key, 0)) movmem(dfaBB->data + 5, channel_ptr, sizeof(struct channel_rec));
+#endif
     else {
       stzcpy(channel_ptr->topic, "(public)", 41);
       channel_ptr->moderator = -1;
@@ -359,8 +509,13 @@ void EXPORT init__dialchat(void)
   for (i = 0; i < NBOARDS; i++) {
     board_ptr = &boards[i];
     key[0] = 'A' + i;
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, key, 0)) {
+      memmove(board_ptr, dfaBB->data + 5, sizeof(struct board_rec));
+#else
     if (acqbtv(NULL, key, 0)) {
       movmem(dfaBB->data + 5, board_ptr, sizeof(struct board_rec));
+#endif
       if (board_ptr->max == 0) board_ptr->max = 199;
     }
     else if (i == 0) {
@@ -382,31 +537,56 @@ void EXPORT init__dialchat(void)
   for (i = 0; i < NBOARDS; i++) {
     key[0] = 'B' + i;
     board_ptr = &boards[i];
+#ifdef GCWINNT
+    if (dfaAcqLT(NULL, key, 0)) {
+#else
     if (altbtv(NULL, key, 0)) {
+#endif
       if (dfaBB->data[0] == 'A' + i) board_ptr->last = atoi(dfaBB->data + 1);
       else board_ptr->last = 0;
     }
     else board_ptr->last = 0;
   }
+#ifdef GCWINNT
+  dfaRstBlk();
+#else
   rstbtv();
+#endif
   shocst("DialChat: Installing Actions", version);
+#ifdef GCWINNT
+  dfaSetBlk(dfaAct);
+  if (dfaStepLO(NULL)) {
+#else
   setbtv(dfaAct);
   if (slobtv(NULL)) {
+#endif
     stzcpy(actions, dfaAct->data, ACTSIZ);
     nactions = 1;
+#ifdef GCWINNT
+    while (dfaStepNX(NULL)) {
+#else
     while (snxbtv(NULL)) {
+#endif
       stzcpy(&actions[nactions * ACTSIZ], dfaAct->data, ACTSIZ);
       nactions++;
     }
     sort_actions();
   }
   else nactions = 0;
+#ifdef GCWINNT
+  dfaRstBlk();
+#else
   rstbtv();
+#endif
   load_phrases();
   rtkick(10, every_2seconds);
 }
 
+#ifdef GCWINNT
+static GBOOL logon(void)
+#else
 static int logon(void)
+#endif
 {
   if (!(chat_status & STLOOK)) {
     chat_status |= STLOOK;
@@ -424,17 +604,29 @@ static int logon(void)
   return 0;
 }
 
+#ifdef GCWINNT
+static GBOOL input_line(void)
+#else
 static int input_line(void)
+#endif
 {
   int n;
+#ifdef GCWINNT
+  SHORT i;
+#else
   int i;
+#endif
   char text[256];
   char *rest;
 
   textusn = usrnum;
   setmbk(dialmb);
   if (usrptr->substt >= 100 && usrptr->substt < 200) {
+#ifdef GCWINNT
+    dfaSetBlk(dfaAct);
+#else
     setbtv(dfaAct);
+#endif
     if (margc > 0 && (sameas("x", margv[0]) || sameas("exit", margv[0]))) {
       clrxrf();
       switch (usrptr->substt) {
@@ -517,8 +709,13 @@ static int input_line(void)
         break;
       }
     }
+#ifdef GCWINNT
+    dfaSetBlk(dfaChat);
+    if (vda->level == 0 || !dfaAcqEQ(vda, usaptr->userid, 0)) {
+#else
     setbtv(dfaChat);
     if (vda->level == 0 || !acqbtv(vda, usaptr->userid, 0)) {
+#endif
       stzcpy(vda->userid, usaptr->userid, UIDSIZ);
       stzcpy(vda->handle, usaptr->userid, UIDSIZ);
       stzcpy(vda->hello, config.hello, 60);
@@ -530,8 +727,13 @@ static int input_line(void)
       for (i = 0; i < 8; i++) vda->watch[i] = 0;
       for (i = 0; i < NBOARDS; i++) vda->last_read[i] = 1;
       for (i = 0; i < 20; i++) vda->colors[i] = config.colors[i];
+#ifdef GCWINNT
+      memset(vda->slot, 0, 4000);
+      if (haskey(config.sysop_key) || haskey(config.normal_key)) dfaInsertV(vda, strlen(vda->slot) + 1001);
+#else
       setmem(vda->slot, 4000, 0);
       if (haskey(config.sysop_key) || haskey(config.normal_key)) invbtv(vda, strlen(vda->slot) + 1001);
+#endif
       if (haskey(config.sysop_key)) prfmsg(WELCUMS);
     }
     vda->line = channel[usrnum];
@@ -547,6 +749,15 @@ static int input_line(void)
     usrptr->substt = SUBTALK;
     for (i = NPUBLIC; i < NCHANS; i++) vda->watch[i / 32] &= ~BIT(i);
     prfmsg(WELCUM1, handle_for(usrnum, usrnum), count_users());
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, "Logon Message:", 0)) {
+      prf("\33[0m");
+      prf(USERREC->slot);
+      prf("\n\n");
+    }
+    outprf(usrnum);
+    clrprf();
+#endif
     list_users(-1);
     prf("\n");
     n = count_new();
@@ -631,6 +842,14 @@ static int input_line(void)
           break;
         }
         leave();
+#ifdef GCWINNT
+        dfaSetBlk(dfaChat);
+        if (dfaAcqEQ(NULL, "Logoff Message:", 0)) {
+          prf("\33[0m");
+          prf(USERREC->slot);
+          prf("\n\n");
+        }
+#endif
         prfmsg(GUUDBYE, vda->seconds / 60);
         outprf(usrnum);
         return 0;
@@ -824,13 +1043,21 @@ static int input_line(void)
       }
       if (sameas("/public", margv[0])) {
         if (not_moderator()) break;
+#ifdef GCWINNT
+        memset(channels[vda->chan].invited, 15, sizeof(channels[0].invited));
+#else
         setmem(channels[vda->chan].invited, sizeof(channels[0].invited), 15);
+#endif
         prfmsg(CHNPUB);
         break;
       }
       if (sameas("/private", margv[0])) {
         if (not_moderator()) break;
+#ifdef GCWINNT
+        memset(channels[vda->chan].invited, 0, sizeof(channels[0].invited));
+#else
         setmem(channels[vda->chan].invited, sizeof(channels[0].invited), 0);
+#endif
         prfmsg(CHNPRI);
         break;
       }
@@ -1046,6 +1273,26 @@ static int input_line(void)
           load_phrases();
           break;
         }
+#ifdef GCWINNT
+        if (sameas("/logonmsg", margv[0])) {
+          tell_all(TOLOGON, usrnum, TMPLGF, 1, usrnum, NULL, NULL);
+          stzcpy(vda->answers, "Logon Message:", UIDSIZ);
+          dfaSetBlk(dfaChat);
+          if (dfaAcqEQ(NULL, vda->answers, 0)) stzcpy(vda->text, USERREC->slot, 4001);
+          else vda->text[0] = '\0';
+          bgnedt(4001, vda->text, UIDSIZ, vda->answers, text_done, vda->text[0] ? ED_FIXTOP : ED_FIXTOP + ED_CLRTXT);
+          break;
+        }
+        if (sameas("/logoffmsg", margv[0])) {
+          tell_all(TOLOGON, usrnum, TMPLGF, 1, usrnum, NULL, NULL);
+          stzcpy(vda->answers, "Logoff Message:", UIDSIZ);
+          dfaSetBlk(dfaChat);
+          if (dfaAcqEQ(NULL, vda->answers, 0)) stzcpy(vda->text, USERREC->slot, 4001);
+          else vda->text[0] = '\0';
+          bgnedt(4001, vda->text, UIDSIZ, vda->answers, text_done, vda->text[0] ? ED_FIXTOP : ED_FIXTOP + ED_CLRTXT);
+          break;
+        }
+#endif
       }
     }
     if (margc > 1 && margv[0][0] == '/') {
@@ -1074,8 +1321,13 @@ static int input_line(void)
       }
       if (sameas("/s", margv[0])) {
         rstrin();
+#ifdef GCWINNT
+        dfaSetBlk(dfaChat);
+        if (dfaAcqGE(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data))
+#else
         setbtv(dfaChat);
         if (agebtv(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data))
+#endif
           prfmsg(SHWUSR, USERREC->userid, USERREC->handle, ncdate(USERREC->last_date), prntim(4, USERREC->last_time),
                  USERREC->summary);
         else prfmsg(NOSUSR);
@@ -1083,8 +1335,13 @@ static int input_line(void)
       }
       if (sameas("/m", margv[0])) {
         rstrin();
+#ifdef GCWINNT
+        dfaSetBlk(dfaChat);
+        if (dfaAcqGE(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data)) {
+#else
         setbtv(dfaChat);
         if (agebtv(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data)) {
+#endif
           if (USERREC->slot[0]) prfmsg(MSGSLOT, USERREC->handle, USERREC->slot);
           else prfmsg(NMSGSLOT, USERREC->handle);
         }
@@ -1123,7 +1380,11 @@ static int input_line(void)
               move_user(usrnum, i);
               prfmsg(CHNCHG, channel_ptr->name, channel_ptr->topic);
               prfmsg(YURMOD);
+#ifdef GCWINNT
+              memset(channel_ptr->invited, 0, sizeof(channel_ptr->invited));
+#else
               setmem(channel_ptr->invited, sizeof(channel_ptr->invited), 0);
+#endif
             }
           }
         }
@@ -1274,8 +1535,13 @@ static int input_line(void)
           stzcpy(BBREC->text, margv[1], 256);
           BBREC->date = today();
           BBREC->time = now();
+#ifdef GCWINNT
+          dfaSetBlk(dfaBB);
+          dfaInsertDup(NULL);
+#else
           setbtv(dfaBB);
           dinsbtv(NULL);
+#endif
           prfmsg(BBPOSTD, board_ptr->last, vda->board, board_ptr->name);
         }
         break;
@@ -1290,11 +1556,21 @@ static int input_line(void)
             else if (count_channel(i) == 0) {
               dfaBB->data[0] = 'a' + i;
               dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+              dfaSetBlk(dfaBB);
+              if (dfaAcqEQ(NULL, dfaBB->data, 0)) {
+                dfaDelete();
+#else
               setbtv(dfaBB);
               if (acqbtv(NULL, dfaBB->data, 0)) {
                 delbtv();
+#endif
                 prfmsg(PCDELD, channel_ptr->name);
+#ifdef GCWINNT
+                memset(channel_ptr, 0, sizeof(struct channel_rec));
+#else
                 setmem(channel_ptr, sizeof(struct channel_rec), 0);
+#endif
                 shocst("DialChat: Channel Deleted", "%s deleted %s", usaptr->userid, channel_ptr->name);
               }
             }
@@ -1353,10 +1629,19 @@ static int input_line(void)
         }
         if (sameas("/deluser", margv[0])) {
           rstrin();
+#ifdef GCWINNT
+          dfaSetBlk(dfaChat);
+          if (dfaAcqGE(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data)) {
+#else
           setbtv(dfaChat);
           if (agebtv(NULL, margv[1], 0) && sameto(margv[1], dfaChat->data)) {
+#endif
             prfmsg(UDELED, dfaChat->data);
+#ifdef GCWINNT
+            dfaDelete();
+#else
             delbtv();
+#endif
           }
           else prfmsg(NOSUSR);
           break;
@@ -1475,8 +1760,13 @@ static int input_line(void)
           stzcpy(text, cncuid(), UIDSIZ);
         }
         else text[0] = '\0';
+#ifdef GCWINNT
+        dfaSetBlk(dfaChat);
+        if (dfaQueryGE(text, 0)) {
+#else
         setbtv(dfaChat);
         if (qgebtv(text, 0)) {
+#endif
           btumil(usrnum, 255);
           vda->list_pos = 0;
           usrptr->substt = SUBLIST;
@@ -1664,7 +1954,11 @@ static int input_line(void)
       prfmsg(INVTLK);
       break;
     }
+#ifdef GCWINNT
+    if (isalpha((UCHAR)margv[0][0]) && vda->level && (vda->flags & SETACT)) {
+#else
     if (isalpha((unsigned char)margv[0][0]) && vda->level && (vda->flags & SETACT)) {
+#endif
       if (sameas("ga", margv[0]) && haskey(config.action_key)) {
         if (margc > 1) {
           vda->lines += 2;
@@ -1680,8 +1974,13 @@ static int input_line(void)
       for (i = 0; i < nactions && (margv[0][0] | ' ') > actions[i * ACTSIZ]; i++);
       while (i < nactions && (margv[0][0] | ' ') == actions[i * ACTSIZ] && !sameas(margv[0], &actions[i * ACTSIZ])) i++;
       if (i < nactions && sameas(margv[0], &actions[i * ACTSIZ])) {
+#ifdef GCWINNT
+        dfaSetBlk(dfaAct);
+        dfaAcqEQ(NULL, &actions[i * ACTSIZ], 0);
+#else
         setbtv(dfaAct);
         acqbtv(NULL, &actions[i * ACTSIZ], 0);
+#endif
         if (haskey(ACTREC->key)) {
           vda->lines += 2;
           if (margc > 1) {
@@ -1772,17 +2071,36 @@ static void status_input(void)
       return;
     }
     setmbk(dialmb);
+#ifdef GCWINNT
+    dfaSetBlk(dfaChat);
+#else
     setbtv(dfaChat);
+#endif
     if (vda->list_pos == 0) {
       prfmsg(MEMHDR1);
+#ifdef GCWINNT
+      dfaAbsRec(NULL, 0);
+#else
       gcrbtv(NULL, 0);
+#endif
     }
+#ifdef GCWINNT
+    else dfaGetAbs(NULL, vda->list_pos, 0);
+    memset(scratch, 0, 255);
+    memset(scratch, ' ', 29 - (strlen(USERREC->handle) - color_length(USERREC->handle)));
+#else
     else gabbtv(NULL, vda->list_pos, 0);
     setmem(scratch, 255, 0);
     setmem(scratch, 29 - (strlen(USERREC->handle) - color_length(USERREC->handle)), ' ');
+#endif
     prfmsg(MEMLIN1, USERREC->userid, USERREC->handle, scratch, USERREC->slot[0] ? "\33[1mYes" : "No ");
+#ifdef GCWINNT
+    if (dfaQueryNX()) {
+      vda->list_pos = dfaAbs();
+#else
     if (qnxbtv()) {
       vda->list_pos = absbtv();
+#endif
       btuinj(usrnum, CYCLE);
     }
     else {
@@ -1806,8 +2124,13 @@ static void hangup(void)
 
 static void delete_account(char *userid)
 {
+#ifdef GCWINNT
+  dfaSetBlk(dfaChat);
+  if (dfaAcqEQ(NULL, userid, 0)) dfaDelete();
+#else
   setbtv(dfaChat);
   if (acqbtv(NULL, userid, 0)) delbtv();
+#endif
 }
 
 static void shutdown(void)
@@ -1815,17 +2138,28 @@ static void shutdown(void)
   int i, j;
 
   setmbk(dialmb);
+#ifdef GCWINNT
+  dfaSetBlk(dfaBB);
+#else
   setbtv(dfaBB);
+#endif
   shocst("DialChat: Saving channels", version);
   for (i = 0; i <= JAILCHN; i++) {
     channel_ptr = &channels[i];
     if (channel_ptr->name[0]) {
       dfaBB->data[0] = 'a' + i;
       dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+      textusn = dfaAcqEQ(NULL, dfaBB->data, 0);
+      memmove(dfaBB->data + 5, channel_ptr, sizeof(struct channel_rec));
+      if (textusn) dfaUpdateDup(NULL);
+      else dfaInsertDup(NULL);
+#else
       textusn = acqbtv(NULL, dfaBB->data, 0);
       movmem(channel_ptr, dfaBB->data + 5, sizeof(struct channel_rec));
       if (textusn) dupdbtv(NULL);
       else dinsbtv(NULL);
+#endif
     }
   }
   shocst("DialChat: Cleaning Bulletins", version);
@@ -1834,24 +2168,41 @@ static void shutdown(void)
     if (board_ptr->name[0]) {
       dfaBB->data[0] = 'A' + i;
       dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+      textusn = dfaAcqEQ(NULL, dfaBB->data, 0);
+      memmove(dfaBB->data + 5, board_ptr, sizeof(struct board_rec));
+      if (textusn) dfaUpdateDup(NULL);
+      else dfaInsertDup(NULL);
+#else
       textusn = acqbtv(NULL, dfaBB->data, 0);
       movmem(board_ptr, dfaBB->data + 5, sizeof(struct board_rec));
       if (textusn) dupdbtv(NULL);
       else dinsbtv(NULL);
+#endif
       if (board_ptr->last > board_ptr->max) {
         for (j = 0; j <= board_ptr->last; j++) {
           itoa(j + 1000, dfaBB->data, 10);
           dfaBB->data[0] = 'A' + i;
+#ifdef GCWINNT
+          if (dfaAcqEQ(NULL, dfaBB->data, 0) > 0) dfaDelete();
+#else
           if (acqbtv(NULL, dfaBB->data, 0) > 0) delbtv();
+#endif
         }
       }
     }
   }
   shocst("DialChat: Done with cleanup.", version);
   clsmsg(dialmb);
+#ifdef GCWINNT
+  dfaClose(dfaChat);
+  dfaClose(dfaBB);
+  dfaClose(dfaAct);
+#else
   clsbtv(dfaChat);
   clsbtv(dfaBB);
   clsbtv(dfaAct);
+#endif
 }
 
 static int global_command(void)
@@ -1892,7 +2243,11 @@ static void list_sex(int girls)
   else prfmsg(GUYHDR);
   for (othusn = 0; othusn < nterms; othusn++) {
     othuap = uacoff(othusn);
+#ifdef GCWINNT
+    othusp = usroff(othusn);
+#else
     othusp = &user[othusn];
+#endif
     if (girls && othuap->sex == 'F' && !INVIS(othusn))
       prfmsg(CHXLST, channel[othusn], othuap->userid, othuap->age, module[othusp->state]->descrp);
     else if (!girls && othuap->sex == 'M' && !INVIS(othusn))
@@ -1904,30 +2259,65 @@ static void list_sex(int girls)
 
 static void every_2seconds(void)
 {
+#ifdef GCWINNT
+  int i, n;
+
+  n = usrnum;
+#endif
   setmbk(dialmb);
+#ifdef GCWINNT
+  for (i = 0; i < nterms; i++) {
+    curusr(i);
+    if (usrptr->usrcls == ACTUSR && is_here(i)) {
+#else
   for (usrnum = 0; usrnum < nterms; usrnum++) {
     curusr(usrnum);
     if (usrptr->class == ACTUSR && is_here(usrnum)) {
+#endif
       if (vda->level == 0 && vda->seconds > config.time_limit && (config.options & OPTTIME)) {
+#ifdef GCWINNT
+        usrflg[i] |= UFTIME;
+#else
         usrflg[usrnum] |= UFTIME;
+#endif
         leave();
         prfmsg(NOTIME);
+#ifdef GCWINNT
+        outprf(i);
+#else
         outprf(usrnum);
+#endif
         usrptr->substt = SUBZAP;
       }
       else {
+#ifdef GCWINNT
+        if (ticks == 15) usrflg[i] &= ~UFNOAFK;
+#else
         if (ticks == 15) usrflg[usrnum] &= ~UFNOAFK;
+#endif
         vda->lines = 0;
         vda->seconds += 2;
+#ifdef GCWINNT
+        VDA(i)->stats.seconds += 2;
+#else
         VDA(usrnum)->stats.seconds += 2;
+#endif
       }
     }
     else {
+#ifdef GCWINNT
+      if (ticks % 5 == 0) usrflg[i] &= ~UFLEFT;
+      if (ticks == 15) usrflg[i] &= ~UFZAP;
+#else
       if (ticks % 5 == 0) usrflg[usrnum] &= ~UFLEFT;
       if (ticks == 15) usrflg[usrnum] &= ~UFZAP;
+#endif
     }
   }
   ticks = ticks % 15 + 1;
+#ifdef GCWINNT
+  curusr(n);
+#endif
   rtkick(2, every_2seconds);
 }
 
@@ -2261,9 +2651,17 @@ static char *handle_for(int unum, int other)
   return (VDA(unum)->flags & SETCLR) ? VDA(other)->handle : VDA(other)->plain;
 }
 
+#ifdef GCWINNT
+static int has_control(UCHAR *text)
+#else
 static int has_control(unsigned char *text)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR *at = text;
+#else
   unsigned char *at = text;
+#endif
 
   while (*at) {
     if (*at < ' ') return 1;
@@ -2272,9 +2670,17 @@ static int has_control(unsigned char *text)
   return 0;
 }
 
+#ifdef GCWINNT
+static int has_special(UCHAR *text)
+#else
 static int has_special(unsigned char *text)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR *at = text;
+#else
   unsigned char *at = text;
+#endif
 
   while (*at) {
     if (*at > '~' || *at == 7) return 1;
@@ -2301,10 +2707,18 @@ static int color_length(char *text)
   return n;
 }
 
+#ifdef GCWINNT
+static void plain_text(UCHAR *from, char *to)
+#else
 static void plain_text(unsigned char *from, char *to)
+#endif
 {
   int n = 0;
+#ifdef GCWINNT
+  UCHAR *at = from;
+#else
   unsigned char *at = from;
+#endif
 
   while (*at) {
     if (*at == 27) {
@@ -2331,9 +2745,17 @@ static void strip_colors(char *from, char *to)
   to[n] = '\0';
 }
 
+#ifdef GCWINNT
+static char *with_commas(ULONG number)
+#else
 static char *with_commas(unsigned long number)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR i = 15;
+#else
   unsigned char i = 15;
+#endif
   char *from;
   char text[17];
 
@@ -2378,7 +2800,11 @@ static void carets(char *text)
 
 static void set_command(void)
 {
+#ifdef GCWINNT
+  SHORT i;
+#else
   int i;
+#endif
 
   if (sameto(margv[1], "doublespace")) set_flag(SETDBL, DBLON, DBLOFF);
   else if (sameto(margv[1], "beeps")) set_flag(SETBEEP, PBPON, PBPOFF);
@@ -2478,7 +2904,11 @@ static void set_command(void)
   else prfmsg(SETERR);
 }
 
+#ifdef GCWINNT
+static void set_flag(USHORT flag, int onmsg, int offmsg)
+#else
 static void set_flag(unsigned flag, int onmsg, int offmsg)
+#endif
 {
   if (margc > 2 && sameas("on", margv[2])) {
     vda->flags |= flag;
@@ -2494,7 +2924,9 @@ static void set_flag(unsigned flag, int onmsg, int offmsg)
 static void leave(void)
 {
   int i;
+#ifndef GCWINNT
   struct message msg;
+#endif
 
   if (chat_status & STKEYS) btuchi(usrnum, NULL);
   usrflg[usrnum] &= ~UFIN;
@@ -2512,6 +2944,7 @@ static void leave(void)
     vda->last_date = previous[0].date = today();
   }
   save_user();
+#ifndef GCWINNT
   if ((config.actcod == NULL && config.demo_days > 14 && chat_status & STOPEN || today() == config.demo_start)
       && (chat_status & STMAIL) == 0) {
     chat_status |= STMAIL;
@@ -2534,12 +2967,17 @@ static void leave(void)
     simpsnd(&msg, vdatmp, NULL);
     clrprf();
   }
+#endif
 }
 
 static int count_channel(int chan)
 {
   int i;
+#ifdef GCWINNT
+  UCHAR n = 0;
+#else
   unsigned char n = 0;
+#endif
 
   for (i = 0; i < nterms; i++) {
     if (is_here(i) && VDA(i)->chan == chan) n++;
@@ -2619,7 +3057,11 @@ static void move_user(int unum, int chan)
   }
 }
 
+#ifdef GCWINNT
+static void join_channel(SHORT chan)
+#else
 static void join_channel(int chan)
+#endif
 {
   if (find_channel(&chan, 1)) {
     if (vda->chan != chan) {
@@ -2632,7 +3074,11 @@ static void join_channel(int chan)
   }
 }
 
+#ifdef GCWINNT
+static int find_channel(SHORT *chan, int tell)
+#else
 static int find_channel(int *chan, int tell)
+#endif
 {
   if (*chan == -1) {
     for (*chan = 0; *chan < NCHANS; (*chan)++) {
@@ -2662,9 +3108,15 @@ static int find_channel(int *chan, int tell)
 
 static void save_user(void)
 {
+#ifdef GCWINNT
+  dfaSetBlk(dfaChat);
+  if (vda->level && dfaAcqEQ(NULL, usaptr->userid, 0)) dfaUpdateV(vda, strlen(vda->slot) + 1001);
+  dfaRstBlk();
+#else
   setbtv(dfaChat);
   if (vda->level && acqbtv(NULL, usaptr->userid, 0)) upvbtv(vda, strlen(vda->slot) + 1001);
   rstbtv();
+#endif
 }
 
 static void come_back(void)
@@ -2678,24 +3130,63 @@ static void come_back(void)
   textusn = usrnum;
 }
 
+#ifdef GCWINNT
+static SHORT slot_done(SHORT save)
+#else
 static int slot_done(int save)
+#endif
 {
   char *text;
 
   come_back();
   if (save == 0) {
+#ifdef GCWINNT
+    dfaSetBlk(dfaChat);
+#else
     setbtv(dfaChat);
+#endif
     for (text = vda->slot; *text; text++) {
       if (*text == '\r') *text = '\n';
     }
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, usaptr->userid, 0)) dfaUpdateV(vda, strlen(vda->slot) + 1001);
+#else
     if (acqbtv(NULL, usaptr->userid, 0)) upvbtv(vda, strlen(vda->slot) + 1001);
+#endif
     prfmsg(MSGSAVD);
     outprf(usrnum);
   }
   return 1;
 }
 
+#ifdef GCWINNT
+static SHORT text_done(SHORT save)
+{
+  char *text;
+
+  come_back();
+  if (save == 0) {
+    dfaSetBlk(dfaChat);
+    for (text = vda->text; *text; text++) {
+      if (*text == '\r') *text = '\n';
+    }
+    USERREC->last_time = now();
+    USERREC->last_date = today();
+    stzcpy(USERREC->handle, vda->userid, UIDSIZ);
+    stzcpy(USERREC->userid, vda->answers, UIDSIZ);
+    stzcpy(USERREC->slot, vda->text, 4001);
+    if (dfaAcqEQ(vdatmp, vda->answers, 0)) dfaUpdateV(NULL, strlen(USERREC->slot) + 1001);
+    else dfaInsertV(NULL, strlen(USERREC->slot) + 1001);
+    prfmsg(MSGSAVD);
+    outprf(usrnum);
+  }
+  return 1;
+}
+
+static void select_board(SHORT board)
+#else
 static void select_board(int board)
+#endif
 {
   if (find_board(&board, 1)) {
     vda->board = board;
@@ -2704,7 +3195,11 @@ static void select_board(int board)
   }
 }
 
+#ifdef GCWINNT
+static int find_board(SHORT *board, int tell)
+#else
 static int find_board(int *board, int tell)
+#endif
 {
   if (*board == -1) {
     for (*board = 0; *board < NBOARDS; (*board)++) {
@@ -2730,8 +3225,13 @@ static int read_message(int number)
   if (vda->msgnum > vda->last_read[vda->board]) vda->last_read[vda->board] = vda->msgnum;
   itoa(number + 1000, dfaBB->data, 10);
   dfaBB->data[0] = 'A' + vda->board;
+#ifdef GCWINNT
+  dfaSetBlk(dfaBB);
+  if (dfaAcqEQ(NULL, dfaBB->data, 0)) {
+#else
   setbtv(dfaBB);
   if (acqbtv(NULL, dfaBB->data, 0)) {
+#endif
     dfaBB->data[0] = '#';
     if (BBREC->reply[0] == '\0')
       prfmsg(BBREAD, vda->board, boards[vda->board].topic, BBREC->key, BBREC->userid, BBREC->handle,
@@ -2748,8 +3248,13 @@ static int read_message(int number)
 
 static void read_new(void)
 {
+#ifdef GCWINNT
+  UCHAR first;
+  SHORT n;
+#else
   unsigned char first;
   int n;
+#endif
 
   usrflg[usrnum] |= UFREAD;
   n = 0;
@@ -2770,9 +3275,17 @@ static void read_new(void)
   } while (n == 0);
 }
 
+#ifdef GCWINNT
+static SHORT count_new(void)
+#else
 static int count_new(void)
+#endif
 {
+#ifdef GCWINNT
+  SHORT n, i;
+#else
   int n, i;
+#endif
 
   for (n = i = 0; i < NBOARDS; i++) {
     if (find_board(&i, 0)) {
@@ -2785,16 +3298,28 @@ static int count_new(void)
 
 static void delete_message(int number)
 {
+#ifdef GCWINNT
+  dfaSetBlk(dfaBB);
+#else
   setbtv(dfaBB);
+#endif
   board_ptr = &boards[vda->board];
   itoa(number + 1000, dfaBB->data, 10);
   dfaBB->data[0] = 'A' + vda->board;
+#ifdef GCWINNT
+  if (dfaAcqEQ(NULL, dfaBB->data, 0)) {
+#else
   if (acqbtv(NULL, dfaBB->data, 0)) {
+#endif
     if (number == board_ptr->last) board_ptr->last--;
     dfaBB->data[0] = '#';
     if (vda->level == 2 || sameas(usaptr->userid, BBREC->userid) || sameas(usaptr->userid, board_ptr->moderator)) {
       prfmsg(BDELETD, dfaBB->data, vda->board, board_ptr->name);
+#ifdef GCWINNT
+      dfaDelete();
+#else
       delbtv();
+#endif
     }
     else prfmsg(BBNODEL);
   }
@@ -2803,26 +3328,46 @@ static void delete_message(int number)
 
 static void clean_board(void)
 {
+#ifdef GCWINNT
+  dfaSetBlk(dfaBB);
+#else
   setbtv(dfaBB);
+#endif
   setmbk(dialmb);
   board_ptr = &boards[vda->del_board];
   if (vda->del_msg <= board_ptr->last) {
     itoa(vda->del_msg + 1000, dfaBB->data, 10);
     dfaBB->data[0] = 'A' + vda->del_board;
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, dfaBB->data, 0)) dfaDelete();
+#else
     if (acqbtv(NULL, dfaBB->data, 0)) delbtv();
+#endif
     prf(".");
     vda->del_msg++;
   }
   else {
     dfaBB->data[0] = 'A' + vda->del_board;
     dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, dfaBB->data, 0)) {
+#else
     if (acqbtv(NULL, dfaBB->data, 0)) {
+#endif
       for (othusn = 0; othusn < nterms; othusn++) {
         if (VDA(othusn)->board == vda->del_board) VDA(othusn)->board = 0;
       }
+#ifdef GCWINNT
+      dfaDelete();
+#else
       delbtv();
+#endif
       prfmsg(BCDELD, board_ptr->name);
+#ifdef GCWINNT
+      memset(board_ptr, 0, sizeof(struct board_rec));
+#else
       setmem(board_ptr, sizeof(struct board_rec), 0);
+#endif
       shocst("DialChat: Bulletin Deleted", "%s deleted %s", usaptr->userid, board_ptr->name);
     }
     stop_polling(usrnum);
@@ -2832,7 +3377,11 @@ static void clean_board(void)
 
 static int check_set(int field, char *answer)
 {
+#ifdef GCWINNT
+  SHORT i;
+#else
   int i;
+#endif
 
   if (field == 8) {
     if (ISNUM(answer[0])) i = atoi(answer);
@@ -2851,10 +3400,18 @@ static int check_set(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+#ifdef GCWINNT
+static void set_done(SHORT save)
+#else
 static void set_done(int save)
+#endif
 {
   int flags;
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   come_back();
   if (fsdscb->chgcnt == 0 || save == 0) prfmsg(NOCHANGS);
@@ -2878,8 +3435,13 @@ static void set_done(int save)
       fsdfxt(10, config.prompt, 30);
       fsdfxt(11, config.hello, 60);
       fsdfxt(12, config.byebye, 60);
+#ifdef GCWINNT
+      dfaSetBlk(genbb);
+      if (dfaAcqEQ(vdatmp, &config, 0)) dfaUpdateV(&config, sizeof(config));
+#else
       setbtv(genbb);
       if (acqbtv(vdatmp, &config, 0)) upvbtv(&config, sizeof(config));
+#endif
     }
     else {
       vda->flags = flags;
@@ -2893,7 +3455,11 @@ static void set_done(int save)
   }
 }
 
+#ifdef GCWINNT
+static void color_done(SHORT save)
+#else
 static void color_done(int save)
+#endif
 {
   int i;
 
@@ -2902,8 +3468,13 @@ static void color_done(int save)
   else {
     if (vda->editing[0]) {
       for (i = 0; i < 15; i++) config.colors[i] = fsdord(i) + 1;
+#ifdef GCWINNT
+      dfaSetBlk(genbb);
+      if (dfaAcqEQ(vdatmp, &config, 0)) dfaUpdateV(&config, sizeof(config));
+#else
       setbtv(genbb);
       if (acqbtv(vdatmp, &config, 0)) upvbtv(&config, sizeof(config));
+#endif
     }
     else {
       for (i = 0; i < 15; i++) vda->colors[i] = fsdord(i) + 1;
@@ -2934,9 +3505,15 @@ static int check_board(int field, char *answer)
     strupr(answer);
     break;
   case 3:
+#ifdef GCWINNT
+    dfaSetBlk(accbb);
+    if (dfaQueryGE(answer, 0)) {
+      dfaAbsRec(vdatmp, 0);
+#else
     setbtv(accbb);
     if (qgebtv(answer, 0)) {
       gcrbtv(vdatmp, 0);
+#endif
       userid = vdatmp;
       stzcpy(answer, userid, UIDSIZ);
     }
@@ -2949,9 +3526,17 @@ static int check_board(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+#ifdef GCWINNT
+static void board_done(SHORT save)
+#else
 static void board_done(int save)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   come_back();
   if (fsdscb->chgcnt == 0 || save == 0) prfmsg(NOCHANGS);
@@ -2972,18 +3557,33 @@ static void board_done(int save)
     fsdfxt(1, board_ptr->topic, 41);
     fsdfxt(2, board_ptr->key, 16);
     fsdfxt(3, board_ptr->moderator, UIDSIZ);
+#ifdef GCWINNT
+    memset(dfaBB->data, 0, sizeof(struct msg_rec));
+#else
     setmem(dfaBB->data, sizeof(struct msg_rec), 0);
+#endif
     dfaBB->data[0] = 'A' + i;
     dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+    memmove(dfaBB->data + 5, board_ptr, sizeof(struct board_rec));
+    dfaSetBlk(dfaBB);
+    if (dfaAcqEQ(vdatmp, dfaBB->data, 0)) {
+      dfaUpdateDup(NULL);
+#else
     movmem(board_ptr, dfaBB->data + 5, sizeof(struct board_rec));
     setbtv(dfaBB);
     if (acqbtv(vdatmp, dfaBB->data, 0)) {
       dupdbtv(NULL);
+#endif
       shocst("DialChat: Bulletin Modified", "%s modified %s", usaptr->userid, board_ptr->name);
       prfmsg(BCMODD);
     }
     else {
+#ifdef GCWINNT
+      dfaInsertDup(NULL);
+#else
       dinsbtv(NULL);
+#endif
       shocst("DialChat: Bulletin Created", "%s created %s", usaptr->userid, board_ptr->name);
       prfmsg(BCCRTD);
     }
@@ -2992,7 +3592,11 @@ static void board_done(int save)
 
 static int check_channel(int field, char *answer)
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   if (field == 0) {
     for (i = 0; i <= JAILCHN; i++) {
@@ -3010,9 +3614,17 @@ static int check_channel(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+#ifdef GCWINNT
+static void channel_done(SHORT save)
+#else
 static void channel_done(int save)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   come_back();
   if (fsdscb->chgcnt == 0 || save == 0) prfmsg(NOCHANGS);
@@ -3032,18 +3644,33 @@ static void channel_done(int save)
     fsdfxt(1, channel_ptr->topic, 41);
     fsdfxt(2, channel_ptr->key, 16);
     channel_ptr->moderator = -1;
+#ifdef GCWINNT
+    memset(dfaBB->data, 0, sizeof(struct msg_rec));
+#else
     setmem(dfaBB->data, sizeof(struct msg_rec), 0);
+#endif
     dfaBB->data[0] = 'a' + i;
     dfaBB->data[1] = '\0';
+#ifdef GCWINNT
+    memmove(dfaBB->data + 5, channel_ptr, sizeof(struct board_rec));
+    dfaSetBlk(dfaBB);
+    if (dfaAcqEQ(vdatmp, dfaBB->data, 0)) {
+      dfaUpdateDup(NULL);
+#else
     movmem(channel_ptr, dfaBB->data + 5, sizeof(struct board_rec));
     setbtv(dfaBB);
     if (acqbtv(vdatmp, dfaBB->data, 0)) {
       dupdbtv(NULL);
+#endif
       shocst("DialChat: Channel Modified", "%s modified %s", usaptr->userid, channel_ptr->name);
       prfmsg(PCMODD, channel_ptr->name);
     }
     else {
+#ifdef GCWINNT
+      dfaInsertDup(NULL);
+#else
       dinsbtv(NULL);
+#endif
       shocst("DialChat: Channel Created", "%s created %s", usaptr->userid, channel_ptr->name);
       prfmsg(PCRTD, channel_ptr->name);
     }
@@ -3085,12 +3712,21 @@ static void tell_user(int msgnum, int unum, char *text1, char *text2, char *text
   textusn = usrnum;
 }
 
+#ifdef GCWINNT
+static void tell_all(UCHAR who, UCHAR from, int msgnum, char full, int unum, char *text1, char *text2)
+#else
 static void tell_all(unsigned char who, unsigned char from, int msgnum, char full, int unum, char *text1, char *text2)
+#endif
 {
   int i;
   char watching = 0;
+#ifdef GCWINNT
+  SHORT tell;
+#endif
   char *line;
+#ifndef GCWINNT
   int tell;
+#endif
 
   if (who == TOTALK || who == TOTALK1) text1 = translate(from, text1);
   if (INVIS(from) && (who == TOLOGON || who == TOCHAN)) return;
@@ -3235,7 +3871,11 @@ static void action_edit(void)
   }
   else {
     stzcpy(ACTREC->name, strlwr(cncall()), ACTSIZ);
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, ACTREC->name, 0)) {
+#else
     if (acqbtv(NULL, ACTREC->name, 0)) {
+#endif
       stzcpy(vda->editing, ACTREC->name, UIDSIZ);
       fsdroom(FSDACT10, action_spec, 1);
       sprintf(vdatmp, action_fmt, ACTREC->name, '\0', ACTREC->key, '\0', ACTREC->target, '\0', ACTREC->response, '\0',
@@ -3261,7 +3901,11 @@ static void action_delete(void)
   }
   else {
     stzcpy(vda->editing, strlwr(cncall()), ACTSIZ);
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, vda->editing, 0)) {
+#else
     if (acqbtv(NULL, vda->editing, 0)) {
+#endif
       usrptr->substt = SUBSURE;
       prfmsg(ACTRUSR, vda->editing);
     }
@@ -3275,12 +3919,21 @@ static void action_delete(void)
 
 static void action_sure(void)
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   if (margc == 0 || sameas(nxtcmd, "?")) prfmsg(ACTRUSR, vda->editing);
   else if (cncyesno() == 'Y') {
+#ifdef GCWINNT
+    if (dfaAcqEQ(NULL, vda->editing, 0)) {
+      dfaDelete();
+#else
     if (acqbtv(NULL, vda->editing, 0)) {
       delbtv();
+#endif
       for (i = 0; i < nactions; i++) {
         if (sameas(vda->editing, &actions[i * ACTSIZ])) break;
       }
@@ -3295,12 +3948,24 @@ static void action_sure(void)
   cncall();
 }
 
+#ifdef GCWINNT
+static void action_done(SHORT save)
+#else
 static void action_done(int save)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   setmbk(dialmb);
+#ifdef GCWINNT
+  dfaSetBlk(dfaAct);
+#else
   setbtv(dfaAct);
+#endif
   if (fsdscb->chgcnt == 0 || save == 0) prfmsg(NOCHANGS);
   else {
     fsdfxt(0, ACTREC->name, 8);
@@ -3311,11 +3976,20 @@ static void action_done(int save)
     fsdfxt(5, ACTREC->all_response, 76);
     if (vda->editing[0]) {
       if (sameas(vda->editing, ACTREC->name)) {
+#ifdef GCWINNT
+        dfaAcqEQ(vdatmp, vda->editing, 0);
+        dfaUpdateDup(NULL);
+#else
         acqbtv(vdatmp, vda->editing, 0);
         dupdbtv(NULL);
+#endif
       }
       else {
+#ifdef GCWINNT
+        dfaInsertDup(NULL);
+#else
         dinsbtv(NULL);
+#endif
         for (i = 0; i < nactions; i++) {
           if (sameas(vda->editing, &actions[i * ACTSIZ])) {
             stzcpy(&actions[i * ACTSIZ], ACTREC->name, ACTSIZ);
@@ -3323,14 +3997,22 @@ static void action_done(int save)
             break;
           }
         }
+#ifdef GCWINNT
+        if (dfaAcqEQ(vdatmp, vda->editing, 0)) dfaDelete();
+#else
         if (acqbtv(vdatmp, vda->editing, 0)) delbtv();
+#endif
       }
     }
     else {
       stzcpy(&actions[nactions * ACTSIZ], ACTREC->name, strlen(ACTREC->name) + 1);
       nactions++;
       sort_actions();
+#ifdef GCWINNT
+      dfaInsertDup(NULL);
+#else
       dinsbtv(NULL);
+#endif
     }
     prfmsg(ACTSAVD);
   }
@@ -3343,8 +4025,13 @@ static int check_action(int field, char *answer)
 {
   switch (field) {
   case 0:
+#ifdef GCWINNT
+    dfaSetBlk(dfaAct);
+    if (dfaAcqEQ(NULL, answer, 0) && !sameas(vda->editing, answer)) {
+#else
     setbtv(dfaAct);
     if (acqbtv(NULL, answer, 0) && !sameas(vda->editing, answer)) {
+#endif
       strcpy(fsdemg, "That action already exists!  Please choose a new name.");
       return VFYREJ;
     }
@@ -3363,7 +4050,11 @@ static int check_action(int field, char *answer)
 
 static void action_text(char *to, char *text, int you)
 {
+#ifdef GCWINNT
+  UCHAR n;
+#else
   unsigned char n;
+#endif
   char *from = text;
 
   to[0] = '\0';
@@ -3413,7 +4104,11 @@ static void action_text(char *to, char *text, int you)
 
 static void list_actions(void)
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   prfmsg(ACTHDR);
   for (i = 0; i < nactions; i++) {
@@ -3425,14 +4120,24 @@ static void list_actions(void)
 
 static void sort_actions(void)
 {
+#ifdef GCWINNT
+  UCHAR i, j;
+#else
   unsigned char i, j;
+#endif
 
   for (i = 0; i < nactions - 1; i++) {
     for (j = i + 1; j < nactions; j++) {
       if (strcmp(&actions[i * ACTSIZ], &actions[j * ACTSIZ]) > 0) {
+#ifdef GCWINNT
+        memmove(&actions[256 * ACTSIZ], &actions[i * ACTSIZ], ACTSIZ);
+        memmove(&actions[i * ACTSIZ], &actions[j * ACTSIZ], ACTSIZ);
+        memmove(&actions[j * ACTSIZ], &actions[256 * ACTSIZ], ACTSIZ);
+#else
         movmem(&actions[i * ACTSIZ], &actions[256 * ACTSIZ], ACTSIZ);
         movmem(&actions[j * ACTSIZ], &actions[i * ACTSIZ], ACTSIZ);
         movmem(&actions[256 * ACTSIZ], &actions[j * ACTSIZ], ACTSIZ);
+#endif
       }
     }
   }
@@ -3442,7 +4147,11 @@ static void edit_config(void)
 {
   char marks[6][2];
 
+#ifdef GCWINNT
+  memset(marks, 0, sizeof(marks));
+#else
   setmem(marks, sizeof(marks), 0);
+#endif
   marks[0][0] = config.left[0];
   marks[1][0] = config.right[0];
   marks[2][0] = config.left[1];
@@ -3524,7 +4233,11 @@ static int check_config(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+#ifdef GCWINNT
+static void config_done(SHORT save)
+#else
 static void config_done(int save)
+#endif
 {
   char text[3];
 
@@ -3558,15 +4271,28 @@ static void config_done(int save)
     config.time_limit = atoi(fsdnan(18));
     setflag(fsdord(19), config.options, OPTLOG);
     fsdfxt(20, config.action_key, 16);
+#ifdef GCWINNT
+    dfaSetBlk(genbb);
+    if (dfaAcqEQ(vdatmp, &config, 0)) dfaUpdateV(&config, sizeof(config));
+#else
     setbtv(genbb);
     if (acqbtv(vdatmp, &config, 0)) upvbtv(&config, sizeof(config));
+#endif
     if (config.options & OPTLOG) mkdir("DIALCHAT");
   }
 }
 
+#ifdef GCWINNT
+static void words_done(SHORT save)
+#else
 static void words_done(int save)
+#endif
 {
+#ifdef GCWINNT
+  UCHAR i;
+#else
   unsigned char i;
+#endif
 
   come_back();
   if (fsdscb->chgcnt == 0 || save == 0) prfmsg(NOCHANGS);
@@ -3574,8 +4300,13 @@ static void words_done(int save)
     fsdfxt(0, config.word_key, 16);
     strupr(config.word_key);
     for (i = 0; i < NWORDS; i++) fsdfxt(i + 1, config.words[i], 16);
+#ifdef GCWINNT
+    dfaSetBlk(genbb);
+    if (dfaAcqEQ(vdatmp, &config, 0)) dfaUpdateV(&config, sizeof(config));
+#else
     setbtv(genbb);
     if (acqbtv(vdatmp, &config, 0)) upvbtv(&config, sizeof(config));
+#endif
     prfmsg(SETSAVD);
   }
 }
@@ -3584,8 +4315,13 @@ static void start_chat(int unum)
 {
   othuap = uacoff(unum);
   btuchi(unum, chat_key);
+#ifdef GCWINNT
+  usroff(unum)->substt = SUBCHAT;
+  usroff(unum)->flags |= NOGLOB;
+#else
   user[unum].substt = SUBCHAT;
   user[unum].flags |= NOGLOB;
+#endif
   usrflg[unum] &= ~UFTYPE;
   btucli(unum);
   btumil(unum, -(othuap->scnwid - 1));
@@ -3596,8 +4332,13 @@ static void end_chat(int unum)
   othuap = uacoff(unum);
   if (chat_status & STKEYS) btuchi(unum, talk_key);
   else btuchi(unum, NULL);
+#ifdef GCWINNT
+  usroff(unum)->substt = SUBTALK;
+  usroff(unum)->flags &= ~NOGLOB;
+#else
   user[unum].substt = SUBTALK;
   user[unum].flags &= ~NOGLOB;
+#endif
   btumil(unum, 255);
 }
 

@@ -3,11 +3,13 @@
 /*  Purpose: DialChat - the phrases of DIALCHAT.XLT                         */
 /****************************************************************************/
 
+#ifdef GCWINNT
 #include "gcomm.h"
 #include "gme.h"
 #include "majorbbs.h"
 #include "fsdbbs.h"
 #include "dialmsg.h"
+#endif
 #include "dialchat.h"
 
 static void replace(char *phrase, char *with1, char *with2);
@@ -49,6 +51,7 @@ static void replace(char *phrase, char *with1, char *with2)
     strcat(at, vdatmp + 2000);
   }
 }
+#ifdef GCWINNT
 
 void logit(char *text, LONG number)
 {
@@ -60,3 +63,4 @@ void logit(char *text, LONG number)
     if (fp != NULL) fclose(fp);
   }
 }
+#endif
