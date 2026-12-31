@@ -14,11 +14,12 @@
 
 static void replace(char *phrase, char *with1, char *with2);
 
+/* Apply the channel's configured text substitutions when enabled. */
 char *translate(int unum, char *text)
 {
-  char phrase[20];
-  char with1[25];
-  char with2[25];
+  char phrase[20]; /* Source phrase parsed from one translation record. */
+  char with1[25]; /* Primary replacement from the translation record. */
+  char with2[25]; /* Optional alternate replacement. */
   int i;
 
   if (sameas(channels[VDA(unum)->chan].name, "ebonix")) {
@@ -31,11 +32,12 @@ char *translate(int unum, char *text)
   return text;
 }
 
+/* Replace matching phrases in the work buffer, preserving the following text. */
 static void replace(char *phrase, char *with1, char *with2)
 {
-  char *at;
-  char *next;
-  char *from;
+  char *at; /* Start of the current match in the work buffer. */
+  char *next; /* Position immediately after the match or replacement. */
+  char *from; /* Position where the next search starts. */
 
   for (from = vdatmp; (at = strstr(from, phrase)) != NULL; from = next - 1) {
     next = at + strlen(phrase);
@@ -51,11 +53,12 @@ static void replace(char *phrase, char *with1, char *with2)
     strcat(at, vdatmp + 2000);
   }
 }
+/* Append a text-and-number entry to the DialChat log. */
 #ifdef GCWINNT
 
 void logit(char *text, LONG number)
 {
-  FILE *fp;
+  FILE *fp; /* Handle for the append-only log file. */
 
   fp = fopen("dial.log", "a+");
   if (fp != NULL) {

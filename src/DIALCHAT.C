@@ -169,40 +169,40 @@ static void end_chat(int unum);
 static void load_phrases(void);
 
 #ifdef GCWINNT
-char version[] = "DialChat! 2.6a";
-static UCHAR ticks = 0;
+char version[] = "DialChat! 2.6a"; /* Release text displayed by the module. */
+static UCHAR ticks = 0; /* Timer callback counter. */
 #else
-char version[] = "DialChat! 2.6";
-static unsigned char ticks = 0;
+char version[] = "DialChat! 2.6"; /* Release text displayed by the module. */
+static unsigned char ticks = 0; /* Timer callback counter. */
 #endif
-static char line_command[] = "/line";
-static int textusn = 0;
-static char *ansi[] = {
+static char line_command[] = "/line"; /* Command prefix used for line-number lookups. */
+static int textusn = 0; /* Channel whose palette is used when formatting output. */
+static char *ansi[] = { /* ANSI escape sequences in internal color order. */
     "\33[0;30m", "\33[0;34m", "\33[0;32m", "\33[0;36m", "\33[0;31m", "\33[0;35m", "\33[0;33m", "\33[0;37m",
     "\33[1;30m", "\33[1;34m", "\33[1;32m", "\33[1;36m", "\33[1;31m", "\33[1;35m", "\33[1;33m", "\33[1;37m"};
-static char *picked[] = {
+static char *picked[] = { /* Display labels with the corresponding ANSI colors. */
     "\33[0;30mBLACK", "\33[0;31mRED", "\33[0;32mGREEN", "\33[0;33mBROWN",
     "\33[0;34mBLUE", "\33[0;35mMAGENTA", "\33[0;36mCYAN", "\33[0;37mGRAY",
     "\33[1;30mMD.GRAY", "\33[1;31mLT.RED", "\33[1;32mLT.GREEN", "\33[1;33mYELLOW",
     "\33[1;34mLT.BLUE", "\33[1;35mPINK", "\33[1;36mLT.CYAN", "\33[1;37mWHITE"};
-static char set_fmt[] =
+static char set_fmt[] = /* Initial values for the user settings editor. */
     "DBLSPC=%s%cBEEPPR=%s%cOKCHAT=%s%cECHOON=%s%cLINNUM=%s%cEXTCLR=%s%c"
     "ACTION=%s%cLONLOF=%s%cLGNCHN=%s%cENTCMD=%s%cPROMPT=%s%cHELLO=%s%cBYEBYE=%s%c";
-static char set_spec[] =
+static char set_spec[] = /* Fields and choices for the user settings editor. */
     "DBLSPC(ALT=OFF ALT=ON MULTICHOICE) BEEPPR(ALT=OFF ALT=ON MULTICHOICE) "
     "OKCHAT(ALT=OFF ALT=ON MULTICHOICE) ECHOON(ALT=OFF ALT=ON MULTICHOICE) "
     "LINNUM(ALT=OFF ALT=ON MULTICHOICE) EXTCLR(ALT=OFF ALT=ON MULTICHOICE) "
     "ACTION(ALT=OFF ALT=ON MULTICHOICE) LONLOF(ALT=OFF ALT=ON MULTICHOICE) LGNCHN "
     "ENTCMD PROMPT HELLO(MIN=1) BYEBYE(MIN=1) DONE(ALT=SAVE ALT=EDIT ALT=QUIT "
     "MULTICHOICE)";
-static char color_fmt[] =
+static char color_fmt[] = /* Initial values for the color settings editor. */
     "HDL=%s%cTLKHDL=%s%cTLKMSG=%s%cPRIHDL=%s%cPRIMSG=%s%cSYSHDR=%s%cSYSMSG=%s%c"
     "BULHDR=%s%cBULMSG=%s%cWATHDL=%s%cWATMSG=%s%cACTHDR=%s%cACTMSG=%s%cYOURS=%s%c"
     "THEIRS=%s%c";
-static char *color_names[] = {
+static char *color_names[] = { /* Palette names in internal color order. */
     "", "BLUE", "GREEN", "CYAN", "RED", "MAGENTA", "BROWN", "GRAY",
     "MED.GRAY", "LT.BLUE", "LT.GREEN", "LT.CYAN", "LT.RED", "PINK", "YELLOW", "WHITE"};
-static char color_spec[] =
+static char color_spec[] = /* Fields and choices for the color settings editor. */
     "HDL(ALT=BLUE ALT=GREEN ALT=CYAN ALT=RED ALT=MAGENTA ALT=BROWN ALT=GRAY "
     "ALT=MED.GRAY ALT=LT.BLUE ALT=LT.GREEN ALT=LT.CYAN ALT=LT.RED ALT=PINK "
     "ALT=YELLOW ALT=WHITE MULTICHOICE) TLKHDL(ALT=BLUE ALT=GREEN ALT=CYAN ALT=RED "
@@ -242,32 +242,32 @@ static char color_spec[] =
     "ALT=MED.GRAY ALT=LT.BLUE ALT=LT.GREEN ALT=LT.CYAN ALT=LT.RED ALT=PINK "
     "ALT=YELLOW ALT=WHITE MULTICHOICE) DONE(ALT=SAVE ALT=EDIT ALT=QUIT "
     "MULTICHOICE)";
-static char action_fmt[] =
+static char action_fmt[] = /* Initial values for the action editor. */
     "NAME=%s%cKEY=%s%cTARG=%s%cRESP=%s%cTARGNO=%s%cRESPNO=%s%c";
-static char action_spec[] =
+static char action_spec[] = /* Fields and validation rules for the action editor. */
     "NAME(MIN=3 NOSPACES) KEY TARG(MIN=1) RESP(MIN=1) TARGNO(MIN=1) RESPNO(MIN=1) "
     "DONE(ALT=SAVE ALT=EDIT ALT=QUIT MULTICHOICE)";
-static char board_fmt[] =
+static char board_fmt[] = /* Initial values for the bulletin board editor. */
     "BNAME=%s%cBTOP=%s%cBKEY=%s%cBMOD=%s%cBMAX=%d%c";
-static char board_spec[] =
+static char board_spec[] = /* Fields and validation rules for the bulletin board editor. */
     "BNAME(MIN=1 NOSPACES) BTOP BKEY BMOD BMAX(MIN=10 MAX=899) DONE(ALT=SAVE "
     "ALT=EDIT ALT=QUIT MULTICHOICE)";
-static char channel_fmt[] =
+static char channel_fmt[] = /* Initial values for the channel editor. */
     "PNAME=%s%cPTOP=%s%cPKEY=%s%c";
-static char channel_spec[] =
+static char channel_spec[] = /* Fields and validation rules for the channel editor. */
     "PNAME(MIN=1 NOSPACES) PTOP PKEY DONE(ALT=SAVE ALT=EDIT ALT=QUIT MULTICHOICE)";
-static char word_fmt[] =
+static char word_fmt[] = /* Initial values for the restricted-word editor. */
     "ND=%s%cD0=%s%cD1=%s%cD2=%s%cD3=%s%cD4=%s%cD5=%s%cD6=%s%cD7=%s%cD8=%s%c"
     "D9=%s%c";
-static char word_spec[] =
+static char word_spec[] = /* Fields for the restricted-word editor. */
     "ND D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DONE(ALT=SAVE ALT=EDIT ALT=QUIT "
     "MULTICHOICE)";
-static char config_fmt[] =
+static char config_fmt[] = /* Initial values for the operator configuration editor. */
     "ACTCODE=%s%cSYSKEY=%s%cNMLKEY=%s%cIDTKEY=%s%cGLOCMD=%s%cCHXCMD=%s%c"
     "GUYCMD=%s%cDMOLFT=%s%cDMORGT=%s%cNMLLFT=%s%cNMLRGT=%s%cSYSLFT=%s%c"
     "SYSRGT=%s%cDMOCAR=%d%cNMLCAR=%d%cDMOLIN=%d%cNMLLIN=%d%cENBLTIM=%s%c"
     "DMOTIM=%d%cLOGGING=%s%cGAKEY=%s%c";
-static char config_spec[] =
+static char config_spec[] = /* Fields and validation rules for the operator configuration editor. */
     "ACTCODE SYSKEY(MIN=1) NMLKEY IDTKEY GLOCMD(MIN=2 NOSPACES) CHXCMD(MIN=2 "
     "NOSPACES) GUYCMD(MIN=2 NOSPACES) DMOLFT DMORGT NMLLFT NMLRGT SYSLFT SYSRGT "
     "DMOCAR(MIN=0 MAX=255) NMLCAR(MIN=0 MAX=255) DMOLIN(MIN=2 MAX=255) "
@@ -277,46 +277,47 @@ static char config_spec[] =
 static struct module dialchat = {
     "", logon, input_line, status_input, NULL, NULL, hangup, NULL, delete_account, shutdown};
 
-char *phrases;
-struct config_rec config;
-struct channel_rec *channels;
+char *phrases; /* Translation phrases loaded from DIALCHAT.XLT. */
+struct config_rec config; /* Persisted settings and defaults for new users. */
+struct channel_rec *channels; /* Records indexed by discussion channel. */
 static struct channel_rec *channel_ptr;
-static char *actions;
+static char *actions; /* In-memory list of action names. */
 #ifdef GCWINNT
-static UCHAR bad_codes;
-static UCHAR chat_status;
-static UCHAR nactions;
+static UCHAR bad_codes; /* Count of failed registration checks. */
+static UCHAR chat_status; /* Module-wide ST* status flags. */
+static UCHAR nactions; /* Number of known chat actions. */
 #else
-static unsigned char bad_codes;
-static unsigned char chat_status;
-static unsigned char nactions;
+static unsigned char bad_codes; /* Count of failed registration checks. */
+static unsigned char chat_status; /* Module-wide ST* status flags. */
+static unsigned char nactions; /* Number of known chat actions. */
 #endif
-static char scratch[256];
-static char *aborted;
+static char scratch[256]; /* Shared work buffer for text formatting. */
+static char *aborted; /* Message sent when the user aborts a listing. */
 #ifdef GCWINNT
-static ULONG *usrflg;
+static ULONG *usrflg; /* Per-channel UF* session flags. */
 #else
-static unsigned *usrflg;
+static unsigned *usrflg; /* Per-channel UF* session flags. */
 #endif
-static int dialstt;
+static int dialstt; /* Host state number assigned to DialChat. */
 static struct stats totals;
 static struct board_rec *boards;
 static struct board_rec *board_ptr;
 static struct prev_rec *previous;
 #ifdef GCWINNT
-static HMCVFILE dialmb;
+static HMCVFILE dialmb; /* Handle for the DialChat message catalog. */
 static DFAFILE *dfaSpare;                       /* never used */
-static DFAFILE *dfaChat;
-static DFAFILE *dfaBB;
-static DFAFILE *dfaAct;
+static DFAFILE *dfaChat; /* Handle for saved DialChat preferences. */
+static DFAFILE *dfaBB; /* Handle for bulletin messages. */
+static DFAFILE *dfaAct; /* Handle for action definitions. */
 #else
-static FILE *dialmb;
+static FILE *dialmb; /* Handle for the DialChat message catalog. */
 static BTVFILE *dfaSpare;                       /* never used */
-static BTVFILE *dfaChat;
-static BTVFILE *dfaBB;
-static BTVFILE *dfaAct;
+static BTVFILE *dfaChat; /* Handle for saved DialChat preferences. */
+static BTVFILE *dfaBB; /* Handle for bulletin messages. */
+static BTVFILE *dfaAct; /* Handle for action definitions. */
 #endif
 
+/* Test whether a channel is in the teleconference conversation state. */
 static int is_talking(int unum)
 {
 #ifdef GCWINNT
@@ -326,6 +327,7 @@ static int is_talking(int unum)
 #endif
 }
 
+/* Check whether the user is currently inside DialChat. */
 static int is_here(int unum)
 {
 #ifdef GCWINNT
@@ -337,6 +339,7 @@ static int is_here(int unum)
 
 #include "ACTIVATE.C"
 
+/* Register the module and load persisted configuration, channels, and actions. */
 void EXPORT init__dialchat(void)
 {
 #ifdef GCWINNT
@@ -572,7 +575,7 @@ void EXPORT init__dialchat(void)
     }
     sort_actions();
   }
-  else nactions = 0;
+  else nactions = 0; /* Number of known chat actions. */
 #ifdef GCWINNT
   dfaRstBlk();
 #else
@@ -582,6 +585,7 @@ void EXPORT init__dialchat(void)
   rtkick(10, every_2seconds);
 }
 
+/* Initialize DialChat status for the incoming host channel. */
 #ifdef GCWINNT
 static GBOOL logon(void)
 #else
@@ -604,6 +608,7 @@ static int logon(void)
   return 0;
 }
 
+/* Dispatch chat lines, slash commands, bulletin reads, and editor input. */
 #ifdef GCWINNT
 static GBOOL input_line(void)
 #else
@@ -2063,6 +2068,7 @@ static int input_line(void)
   return 1;
 }
 
+/* Handle host status events while the user is in DialChat. */
 static void status_input(void)
 {
   if (usrptr->state == dialstt && usrptr->substt == SUBLIST) {
@@ -2116,12 +2122,14 @@ static void status_input(void)
   else dfsthn();
 }
 
+/* End the DialChat session when the carrier drops. */
 static void hangup(void)
 {
   setmbk(dialmb);
   if (is_here(usrnum)) leave();
 }
 
+/* Remove the deleted user's saved DialChat record. */
 static void delete_account(char *userid)
 {
 #ifdef GCWINNT
@@ -2133,6 +2141,7 @@ static void delete_account(char *userid)
 #endif
 }
 
+/* Close DialChat's files during host shutdown. */
 static void shutdown(void)
 {
   int i, j;
@@ -2205,6 +2214,7 @@ static void shutdown(void)
 #endif
 }
 
+/* Recognize DialChat's commands from elsewhere in the host. */
 static int global_command(void)
 {
   if (margc == 0) return 0;
@@ -2237,6 +2247,7 @@ static int global_command(void)
   return 0;
 }
 
+/* Display the online-user list selected by the configured gender command. */
 static void list_sex(int girls)
 {
   if (girls) prfmsg(CHXHDR);
@@ -2257,6 +2268,7 @@ static void list_sex(int girls)
   else prfmsg(GUYFTR);
 }
 
+/* Advance timers, reset input counters, and check for expired sessions. */
 static void every_2seconds(void)
 {
 #ifdef GCWINNT
@@ -2321,86 +2333,103 @@ static void every_2seconds(void)
   rtkick(2, every_2seconds);
 }
 
+/* Return the ANSI color for the current user's handle. */
 static char *hdl_color(void)
 {
   return VDA(textusn)->colors[0] <= WHITE ? ansi[VDA(textusn)->colors[0]] : ansi[config.colors[0]];
 }
 
+/* Return the configured color for a public chat header. */
 static char *talk_hdr(void)
 {
   return VDA(textusn)->colors[1] <= WHITE ? ansi[VDA(textusn)->colors[1]] : ansi[config.colors[1]];
 }
 
+/* Return the configured color for public chat text. */
 static char *talk_msg(void)
 {
   return VDA(textusn)->colors[2] <= WHITE ? ansi[VDA(textusn)->colors[2]] : ansi[config.colors[2]];
 }
 
+/* Return the configured color for a private message header. */
 static char *private_hdr(void)
 {
   return VDA(textusn)->colors[3] <= WHITE ? ansi[VDA(textusn)->colors[3]] : ansi[config.colors[3]];
 }
 
+/* Return the configured color for private message text. */
 static char *private_msg(void)
 {
   return VDA(textusn)->colors[4] <= WHITE ? ansi[VDA(textusn)->colors[4]] : ansi[config.colors[4]];
 }
 
+/* Return the configured color for a system notice header. */
 static char *system_hdr(void)
 {
   return VDA(textusn)->colors[5] <= WHITE ? ansi[VDA(textusn)->colors[5]] : ansi[config.colors[5]];
 }
 
+/* Return the configured color for system notice text. */
 static char *system_msg(void)
 {
   return VDA(textusn)->colors[6] <= WHITE ? ansi[VDA(textusn)->colors[6]] : ansi[config.colors[6]];
 }
 
+/* Return the configured color for a bulletin header. */
 static char *board_hdr(void)
 {
   return VDA(textusn)->colors[7] <= WHITE ? ansi[VDA(textusn)->colors[7]] : ansi[config.colors[7]];
 }
 
+/* Return the configured color for bulletin text. */
 static char *board_msg(void)
 {
   return VDA(textusn)->colors[8] <= WHITE ? ansi[VDA(textusn)->colors[8]] : ansi[config.colors[8]];
 }
 
+/* Return the configured color for a watched-channel header. */
 static char *watch_hdr(void)
 {
   return VDA(textusn)->colors[9] <= WHITE ? ansi[VDA(textusn)->colors[9]] : ansi[config.colors[9]];
 }
 
+/* Return the configured color for watched-channel chat text. */
 static char *watch_msg(void)
 {
   return VDA(textusn)->colors[10] <= WHITE ? ansi[VDA(textusn)->colors[10]] : ansi[config.colors[10]];
 }
 
+/* Return the configured color for an action header. */
 static char *action_hdr(void)
 {
   return VDA(textusn)->colors[11] <= WHITE ? ansi[VDA(textusn)->colors[11]] : ansi[config.colors[11]];
 }
 
+/* Return the configured color for action text. */
 static char *action_msg(void)
 {
   return VDA(textusn)->colors[12] <= WHITE ? ansi[VDA(textusn)->colors[12]] : ansi[config.colors[12]];
 }
 
+/* Return the configured command for listing online women. */
 static char *chix_command(void)
 {
   return config.chix_cmd;
 }
 
+/* Return the configured command for listing online men. */
 static char *guys_command(void)
 {
   return config.guys_cmd;
 }
 
+/* Return the configured global command for listing users. */
 char *scan_command(void)
 {
   return config.scan_cmd;
 }
 
+/* Process a keystroke for the teleconference input line. */
 static char talk_key(int unum, int c)
 {
   register int i;
@@ -2472,6 +2501,7 @@ static char talk_key(int unum, int c)
   return c;
 }
 
+/* Process a keystroke for one-to-one chat. */
 static char chat_key(int unum, int c)
 {
   int other;
@@ -2508,6 +2538,7 @@ static char chat_key(int unum, int c)
   return 0;
 }
 
+/* Display the users in the requested channel. */
 static void list_users(int chan)
 {
   char what[50];
@@ -2549,6 +2580,7 @@ static void list_users(int chan)
   prfmsg((vda->flags & SETNUM) ? SCNFTR1 : SCNFTR2);
 }
 
+/* Resolve a typed name to a user and report the match result. */
 static char *find_user(char *text, int *unum, int *found)
 {
   char *colon;
@@ -2624,6 +2656,7 @@ static char *find_user(char *text, int *unum, int *found)
   return rest;
 }
 
+/* Test whether the caller has member access to DialChat. */
 static int is_member(void)
 {
   if (vda->level == 0) {
@@ -2633,6 +2666,7 @@ static int is_member(void)
   return 1;
 }
 
+/* Set the user's chat handle and prepare its display forms. */
 static void set_handle(int unum, char *handle)
 {
   int n, i;
@@ -2646,11 +2680,13 @@ static void set_handle(int unum, char *handle)
   stzcpy(VDA(unum)->plain, text, 30);
 }
 
+/* Choose the handle representation for the receiving user. */
 static char *handle_for(int unum, int other)
 {
   return (VDA(unum)->flags & SETCLR) ? VDA(other)->handle : VDA(other)->plain;
 }
 
+/* Test the supplied text for control characters. */
 #ifdef GCWINNT
 static int has_control(UCHAR *text)
 #else
@@ -2670,6 +2706,7 @@ static int has_control(unsigned char *text)
   return 0;
 }
 
+/* Test text for special characters reserved by DialChat. */
 #ifdef GCWINNT
 static int has_special(UCHAR *text)
 #else
@@ -2689,6 +2726,7 @@ static int has_special(unsigned char *text)
   return 0;
 }
 
+/* Find the length of a color sequence at the start of the text. */
 static int color_length(char *text)
 {
   int n = 0;
@@ -2707,6 +2745,7 @@ static int color_length(char *text)
   return n;
 }
 
+/* Copy the display string without its color codes. */
 #ifdef GCWINNT
 static void plain_text(UCHAR *from, char *to)
 #else
@@ -2730,6 +2769,7 @@ static void plain_text(unsigned char *from, char *to)
   to[n] = '\0';
 }
 
+/* Remove color sequences from the source text. */
 static void strip_colors(char *from, char *to)
 {
   int n = 0;
@@ -2745,6 +2785,7 @@ static void strip_colors(char *from, char *to)
   to[n] = '\0';
 }
 
+/* Format a count for display with grouping commas. */
 #ifdef GCWINNT
 static char *with_commas(ULONG number)
 #else
@@ -2770,6 +2811,7 @@ static char *with_commas(unsigned long number)
   return spr("%s", text + i);
 }
 
+/* Process caret color codes in the supplied text. */
 static void carets(char *text)
 {
   int n;
@@ -2798,6 +2840,7 @@ static void carets(char *text)
   rstrin();
 }
 
+/* Open the user's settings editor with its current values. */
 static void set_command(void)
 {
 #ifdef GCWINNT
@@ -2904,6 +2947,7 @@ static void set_command(void)
   else prfmsg(SETERR);
 }
 
+/* Toggle a user setting and print the resulting status. */
 #ifdef GCWINNT
 static void set_flag(USHORT flag, int onmsg, int offmsg)
 #else
@@ -2921,6 +2965,7 @@ static void set_flag(unsigned flag, int onmsg, int offmsg)
   else prfmsg(ONROFF, margv[1]);
 }
 
+/* Remove the caller from DialChat and notify affected users. */
 static void leave(void)
 {
   int i;
@@ -2970,6 +3015,7 @@ static void leave(void)
 #endif
 }
 
+/* Count the users in the specified discussion channel. */
 static int count_channel(int chan)
 {
   int i;
@@ -2985,6 +3031,7 @@ static int count_channel(int chan)
   return n;
 }
 
+/* Count users currently in DialChat. */
 static int count_users(void)
 {
   int n = 0;
@@ -2995,6 +3042,7 @@ static int count_users(void)
   return n;
 }
 
+/* Report when the caller lacks moderator privileges. */
 static int not_moderator(void)
 {
   if ((vda->chan <= JAILCHN || channels[vda->chan].moderator != usrnum) && vda->level != 2) {
@@ -3004,6 +3052,7 @@ static int not_moderator(void)
   return 0;
 }
 
+/* Report that the requested operation is unavailable to the caller. */
 static int not_allowed(void)
 {
   if (not_moderator()) return 1;
@@ -3018,6 +3067,7 @@ static int not_allowed(void)
   return 0;
 }
 
+/* Move a user between discussion channels and update session state. */
 static void move_user(int unum, int chan)
 {
   int from, i;
@@ -3057,6 +3107,7 @@ static void move_user(int unum, int chan)
   }
 }
 
+/* Join the selected channel after checking access. */
 #ifdef GCWINNT
 static void join_channel(SHORT chan)
 #else
@@ -3074,6 +3125,7 @@ static void join_channel(int chan)
   }
 }
 
+/* Resolve a typed channel name and optionally report lookup failure. */
 #ifdef GCWINNT
 static int find_channel(SHORT *chan, int tell)
 #else
@@ -3106,6 +3158,7 @@ static int find_channel(int *chan, int tell)
   return 1;
 }
 
+/* Write the current user's persistent DialChat preferences. */
 static void save_user(void)
 {
 #ifdef GCWINNT
@@ -3119,6 +3172,7 @@ static void save_user(void)
 #endif
 }
 
+/* Restore the teleconference prompt after a temporary screen. */
 static void come_back(void)
 {
   if (chat_status & STKEYS) btuchi(usrnum, talk_key);
@@ -3130,6 +3184,7 @@ static void come_back(void)
   textusn = usrnum;
 }
 
+/* Handle completion of the bulletin slot editor. */
 #ifdef GCWINNT
 static SHORT slot_done(SHORT save)
 #else
@@ -3159,6 +3214,7 @@ static int slot_done(int save)
   return 1;
 }
 
+/* Handle completion of the NT text editor. */
 #ifdef GCWINNT
 static SHORT text_done(SHORT save)
 {
@@ -3183,6 +3239,7 @@ static SHORT text_done(SHORT save)
   return 1;
 }
 
+/* Select a bulletin board for the current session. */
 static void select_board(SHORT board)
 #else
 static void select_board(int board)
@@ -3195,6 +3252,7 @@ static void select_board(int board)
   }
 }
 
+/* Resolve the requested bulletin board and optionally report lookup failure. */
 #ifdef GCWINNT
 static int find_board(SHORT *board, int tell)
 #else
@@ -3219,6 +3277,7 @@ static int find_board(int *board, int tell)
   return 0;
 }
 
+/* Look up and display a bulletin by number. */
 static int read_message(int number)
 {
   vda->msgnum = number + 1;
@@ -3246,6 +3305,7 @@ static int read_message(int number)
   return 1;
 }
 
+/* Read unread bulletins in sequence for the selected board. */
 static void read_new(void)
 {
 #ifdef GCWINNT
@@ -3275,6 +3335,7 @@ static void read_new(void)
   } while (n == 0);
 }
 
+/* Count unread bulletins for the current user. */
 #ifdef GCWINNT
 static SHORT count_new(void)
 #else
@@ -3296,6 +3357,7 @@ static int count_new(void)
   return n;
 }
 
+/* Delete the requested bulletin from the selected board. */
 static void delete_message(int number)
 {
 #ifdef GCWINNT
@@ -3326,6 +3388,7 @@ static void delete_message(int number)
   else prfmsg(BBNOMS);
 }
 
+/* Remove older bulletins to enforce the board's retention limit. */
 static void clean_board(void)
 {
 #ifdef GCWINNT
@@ -3375,6 +3438,7 @@ static void clean_board(void)
   outprf(usrnum);
 }
 
+/* Validate the edited value of a user preference. */
 static int check_set(int field, char *answer)
 {
 #ifdef GCWINNT
@@ -3400,6 +3464,7 @@ static int check_set(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+/* Apply saved user preferences and return from the editor. */
 #ifdef GCWINNT
 static void set_done(SHORT save)
 #else
@@ -3455,6 +3520,7 @@ static void set_done(int save)
   }
 }
 
+/* Apply the saved palette selections to the user's preferences. */
 #ifdef GCWINNT
 static void color_done(SHORT save)
 #else
@@ -3483,6 +3549,7 @@ static void color_done(int save)
   }
 }
 
+/* Validate an edited bulletin board setting. */
 static int check_board(int field, char *answer)
 {
   int i;
@@ -3526,6 +3593,7 @@ static int check_board(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+/* Save the bulletin board settings when the editor is accepted. */
 #ifdef GCWINNT
 static void board_done(SHORT save)
 #else
@@ -3590,6 +3658,7 @@ static void board_done(int save)
   }
 }
 
+/* Validate an edited discussion channel setting. */
 static int check_channel(int field, char *answer)
 {
 #ifdef GCWINNT
@@ -3614,6 +3683,7 @@ static int check_channel(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+/* Save the discussion channel settings when the editor is accepted. */
 #ifdef GCWINNT
 static void channel_done(SHORT save)
 #else
@@ -3677,6 +3747,7 @@ static void channel_done(int save)
   }
 }
 
+/* Deliver a private message and update the reply state. */
 static void send_private(int unum, char *text)
 {
   if (is_talking(unum)) {
@@ -3698,6 +3769,7 @@ static void send_private(int unum, char *text)
   else prfmsg(NOTONL);
 }
 
+/* Format and send a catalog message to one user. */
 static void tell_user(int msgnum, int unum, char *text1, char *text2, char *text3)
 {
   textusn = unum;
@@ -3712,6 +3784,7 @@ static void tell_user(int msgnum, int unum, char *text1, char *text2, char *text
   textusn = usrnum;
 }
 
+/* Distribute a message according to its audience and recipient preferences. */
 #ifdef GCWINNT
 static void tell_all(UCHAR who, UCHAR from, int msgnum, char full, int unum, char *text1, char *text2)
 #else
@@ -3794,6 +3867,7 @@ static void tell_all(unsigned char who, unsigned char from, int msgnum, char ful
   textusn = usrnum;
 }
 
+/* Send a catalog message to users in the specified channel. */
 static void tell_channel(int chan, int msgnum, int except, char *text1, char *text2, char *text3)
 {
   int i;
@@ -3812,18 +3886,21 @@ static void tell_channel(int chan, int msgnum, int except, char *text1, char *te
   textusn = usrnum;
 }
 
+/* Display the commands in the action editor. */
 static void action_menu(void)
 {
   prfmsg(ACTMENU);
   prfmsg(ACTPRM);
 }
 
+/* Print the prompt for the action editor. */
 static void action_prompt(void)
 {
   prfmsg(ACTPRM);
   usrptr->substt = SUBACT;
 }
 
+/* Dispatch a command entered at the action editor prompt. */
 static void action_command(void)
 {
   if (margc == 0) {
@@ -3862,6 +3939,7 @@ static void action_command(void)
   }
 }
 
+/* Select the action record to create or edit. */
 static void action_edit(void)
 {
   if (margc == 0) prfmsg(ACTEDIT);
@@ -3892,6 +3970,7 @@ static void action_edit(void)
   cncall();
 }
 
+/* Select an action and prompt for confirmation. */
 static void action_delete(void)
 {
   if (margc == 0) prfmsg(ACTDEL);
@@ -3917,6 +3996,7 @@ static void action_delete(void)
   cncall();
 }
 
+/* Handle the confirmation response for action deletion. */
 static void action_sure(void)
 {
 #ifdef GCWINNT
@@ -3948,6 +4028,7 @@ static void action_sure(void)
   cncall();
 }
 
+/* Save an accepted action edit and return to the action menu. */
 #ifdef GCWINNT
 static void action_done(SHORT save)
 #else
@@ -4021,6 +4102,7 @@ static void action_done(int save)
   action_prompt();
 }
 
+/* Validate an edited action field. */
 static int check_action(int field, char *answer)
 {
   switch (field) {
@@ -4048,6 +4130,7 @@ static int check_action(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+/* Expand action template placeholders for display to the recipient. */
 static void action_text(char *to, char *text, int you)
 {
 #ifdef GCWINNT
@@ -4102,6 +4185,7 @@ static void action_text(char *to, char *text, int you)
   }
 }
 
+/* List the available chat actions. */
 static void list_actions(void)
 {
 #ifdef GCWINNT
@@ -4118,6 +4202,7 @@ static void list_actions(void)
   prfmsg(ACTFTR);
 }
 
+/* Order the in-memory action list for display and lookup. */
 static void sort_actions(void)
 {
 #ifdef GCWINNT
@@ -4143,6 +4228,7 @@ static void sort_actions(void)
   }
 }
 
+/* Open the operator configuration editor. */
 static void edit_config(void)
 {
   char marks[6][2];
@@ -4170,6 +4256,7 @@ static void edit_config(void)
   fsdego(check_config, config_done);
 }
 
+/* Validate a field in the operator configuration editor. */
 static int check_config(int field, char *answer)
 {
   switch (field) {
@@ -4233,6 +4320,7 @@ static int check_config(int field, char *answer)
   return vfyadn(field, answer);
 }
 
+/* Apply accepted operator settings and save the configuration. */
 #ifdef GCWINNT
 static void config_done(SHORT save)
 #else
@@ -4282,6 +4370,7 @@ static void config_done(int save)
   }
 }
 
+/* Save changes to the configured restricted words. */
 #ifdef GCWINNT
 static void words_done(SHORT save)
 #else
@@ -4311,6 +4400,7 @@ static void words_done(int save)
   }
 }
 
+/* Set up a private chat with the selected channel. */
 static void start_chat(int unum)
 {
   othuap = uacoff(unum);
@@ -4327,6 +4417,7 @@ static void start_chat(int unum)
   btumil(unum, -(othuap->scnwid - 1));
 }
 
+/* Tear down the private chat and restore channel state. */
 static void end_chat(int unum)
 {
   othuap = uacoff(unum);
@@ -4342,6 +4433,7 @@ static void end_chat(int unum)
   btumil(unum, 255);
 }
 
+/* Load replacement phrases from the translation file. */
 static void load_phrases(void)
 {
   FILE *fp;
